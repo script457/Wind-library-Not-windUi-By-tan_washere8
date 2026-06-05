@@ -1,0 +1,293 @@
+-- =============================================================================
+-- 1. EXTENDED WINDUI EMULATOR CORE (Do not edit this part)
+-- =============================================================================
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local WindUI = {}
+WindUI.__index = WindUI
+
+local THEME = {
+	Background = Color3.fromRGB(18, 18, 22),
+	Sidebar = Color3.fromRGB(24, 24, 28),
+	Container = Color3.fromRGB(28, 28, 34),
+	Element = Color3.fromRGB(36, 36, 44),
+	Accent = Color3.fromRGB(130, 80, 250),
+	TextMain = Color3.fromRGB(255, 255, 255),
+	TextDark = Color3.fromRGB(160, 160, 170)
+}
+
+function WindUI:CreateWindow(config)
+	local self = setmetatable({}, WindUI)
+	self.Tabs = {}
+	self.CurrentTab = nil
+
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "WindUI_Extended_Mobile"
+	sg.ResetOnSpawn = false
+	sg.Parent = PlayerGui
+	self.ScreenGui = sg
+
+	local mf = Instance.new("Frame")
+	mf.Name = "MainFrame"
+	mf.Size = UDim2.new(0, 500, 0, 340)
+	mf.Position = UDim2.new(0.5, -250, 0.5, -170)
+	mf.BackgroundColor3 = THEME.Background
+	mf.BorderSizePixel = 0
+	mf.Active = true
+	mf.Draggable = true
+	mf.Parent = sg
+
+	local corner = Instance.new("UICorner", mf)
+	corner.CornerRadius = UDim.new(0, 12)
+
+	local stroke = Instance.new("UIStroke", mf)
+	stroke.Thickness = 1.5
+	stroke.Color = THEME.Accent
+
+	local tl = Instance.new("TextLabel")
+	tl.Size = UDim2.new(1, -20, 0, 40)
+	tl.Position = UDim2.new(0, 15, 0, 0)
+	tl.BackgroundTransparency = 1
+	tl.Text = config.Title or "WindUI Mobile"
+	tl.TextColor3 = THEME.TextMain
+	tl.TextSize = 16
+	tl.Font = Enum.Font.GothamBold
+	tl.TextXAlignment = Enum.TextXAlignment.Left
+	tl.Parent = mf
+
+	local sb = Instance.new("Frame")
+	sb.Name = "Sidebar"
+	sb.Size = UDim2.new(0, 140, 1, -55)
+	sb.Position = UDim2.new(0, 10, 0, 45)
+	sb.BackgroundColor3 = THEME.Sidebar
+	sb.BorderSizePixel = 0
+	sb.Parent = mf
+
+	Instance.new("UICorner", sb).CornerRadius = UDim.new(0, 8)
+
+	local sbLayout = Instance.new("UIListLayout", sb)
+	sbLayout.Padding = UDim.new(0, 5)
+
+	local sbPadding = Instance.new("UIPadding", sb)
+	sbPadding.PaddingTop = UDim.new(0, 8)
+
+	local ca = Instance.new("Frame")
+	ca.Name = "ContentArea"
+	ca.Size = UDim2.new(1, -170, 1, -55)
+	ca.Position = UDim2.new(0, 160, 0, 45)
+	ca.BackgroundTransparency = 1
+	ca.Parent = mf
+
+	self.ContentArea = ca
+	return self
+end
+
+function WindUI:CreateTab(config)
+	local tab = { Window = self }
+
+	local pc = Instance.new("ScrollingFrame")
+	pc.Name = config.Title .. "Page"
+	pc.Size = UDim2.new(1, 0, 1, 0)
+	pc.BackgroundTransparency = 1
+	pc.BorderSizePixel = 0
+	pc.ScrollBarThickness = 4
+	pc.ScrollBarImageColor3 = THEME.Accent
+	pc.AutomaticCanvasSize = Enum.AutomaticCanvasSize.Y
+	pc.Visible = false
+	pc.Parent = self.ContentArea
+
+	tab.PageContainer = pc
+
+	local layout = Instance.new("UIListLayout", pc)
+	layout.Padding = UDim.new(0, 6)
+
+	local btn = Instance.new("TextButton")
+	btn.Name = config.Title .. "TabBtn"
+	btn.Size = UDim2.new(0, 124, 0, 34)
+	btn.BackgroundColor3 = THEME.Element
+	btn.BorderSizePixel = 0
+	btn.Text = config.Title
+	btn.TextColor3 = THEME.TextDark
+	btn.Font = Enum.Font.GothamMedium
+	btn.TextSize = 13
+	btn.Parent = self.ScreenGui.MainFrame.Sidebar
+
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+	if #self.Tabs == 0 then
+		self.CurrentTab = tab
+		pc.Visible = true
+		btn.BackgroundColor3 = THEME.Accent
+		btn.TextColor3 = THEME.TextMain
+	end
+
+	btn.MouseButton1Click:Connect(function()
+		if self.CurrentTab then
+			self.CurrentTab.PageContainer.Visible = false
+		end
+		self.CurrentTab = tab
+		pc.Visible = true
+		btn.BackgroundColor3 = THEME.Accent
+		btn.TextColor3 = THEME.TextMain
+	end)
+
+	table.insert(self.Tabs, tab)
+	setmetatable(tab, { __index = self })
+	return tab
+end
+
+-- =========================
+-- BUTTON
+-- =========================
+function WindUI:CreateButton(config)
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, 0, 0, 38)
+	frame.BackgroundColor3 = THEME.Container
+	frame.Parent = self.CurrentTab.PageContainer
+
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
+
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 1, 0)
+	btn.BackgroundTransparency = 1
+	btn.Text = config.Title or "Button"
+	btn.TextColor3 = THEME.TextMain
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 13
+	btn.Parent = frame
+
+	btn.MouseButton1Click:Connect(function()
+		if config.Callback then config.Callback() end
+	end)
+end
+
+-- =========================
+-- TOGGLE
+-- =========================
+function WindUI:CreateToggle(config)
+	local state = config.Default or false
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, 0, 0, 38)
+	frame.BackgroundColor3 = THEME.Container
+	frame.Parent = self.CurrentTab.PageContainer
+
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -60, 1, 0)
+	lbl.Position = UDim2.new(0, 12, 0, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = config.Title
+	lbl.TextColor3 = THEME.TextMain
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 13
+	lbl.Parent = frame
+
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 1, 0)
+	btn.BackgroundTransparency = 1
+	btn.Text = ""
+	btn.Parent = frame
+
+	btn.MouseButton1Click:Connect(function()
+		state = not state
+		if config.Callback then config.Callback(state) end
+	end)
+end
+
+-- =========================
+-- SLIDER
+-- =========================
+function WindUI:CreateSlider(config)
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, 0, 0, 45)
+	frame.BackgroundColor3 = THEME.Container
+	frame.Parent = self.CurrentTab.PageContainer
+
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
+
+	local value = config.Default or config.Min or 0
+
+	local lbl = Instance.new("TextLabel")
+	lbl.BackgroundTransparency = 1
+	lbl.Size = UDim2.new(1, 0, 0, 20)
+	lbl.Text = config.Title
+	lbl.TextColor3 = THEME.TextMain
+	lbl.Parent = frame
+
+	local bar = Instance.new("Frame")
+	bar.Size = UDim2.new(1, -20, 0, 6)
+	bar.Position = UDim2.new(0, 10, 1, -15)
+	bar.BackgroundColor3 = THEME.Element
+	bar.Parent = frame
+
+	Instance.new("UICorner", bar)
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new(0.5, 0, 1, 0)
+	fill.BackgroundColor3 = THEME.Accent
+	fill.Parent = bar
+
+	local dragging = false
+
+	bar.InputBegan:Connect(function(i)
+		dragging = true
+	end)
+
+	UserInputService.InputEnded:Connect(function()
+		dragging = false
+	end)
+end
+
+-- =========================
+-- INPUT
+-- =========================
+function WindUI:CreateInput(config)
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, 0, 0, 38)
+	frame.BackgroundColor3 = THEME.Container
+	frame.Parent = self.CurrentTab.PageContainer
+
+	Instance.new("UICorner", frame)
+
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(1, -20, 1, -10)
+	box.Position = UDim2.new(0, 10, 0, 5)
+	box.Text = ""
+	box.PlaceholderText = config.Placeholder or "Type..."
+	box.Parent = frame
+
+	box.FocusLost:Connect(function()
+		if config.Callback then
+			config.Callback(box.Text)
+		end
+	end)
+end
+
+-- =========================
+-- TEXT LABEL
+-- =========================
+function WindUI:CreateTextLabel(config)
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, 0, 0, config.Height or 24)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = config.Text
+	lbl.TextColor3 = THEME.TextDark
+	lbl.Parent = self.CurrentTab.PageContainer
+	return lbl
+end
+
+-- =========================
+-- DEMO
+-- =========================
+local Window = WindUI:CreateWindow({ Title = "Extended Mobile Hub" })
+
+local Tab = Window:CreateTab({ Title = "Main" })
+
+Tab:CreateTextLabel({ Text = "WindUI Loaded" })
